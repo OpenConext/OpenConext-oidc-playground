@@ -19,6 +19,20 @@ export const grantTypesT = () => (
   </span>
 );
 
+export const authorizationMethodT = () => (
+  <span>
+    The HTTP method used to send the authorization request to the <code>/authorize</code> endpoint.
+    <br/>
+    <br/>
+    <code>GET</code> - The parameters are encoded in the query string of the redirect URL.
+    <br/>
+    <code>POST</code> - The parameters are sent as <code>application/x-www-form-urlencoded</code> body
+    <br/>
+    of a form which is automatically submitted by the browser.
+    <br/>
+  </span>
+);
+
 export const responseTypesT = () => (
   <div>
     <span>

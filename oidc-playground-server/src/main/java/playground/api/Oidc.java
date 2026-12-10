@@ -177,7 +177,7 @@ public class Oidc implements URLSupport {
     }
 
     @PostMapping(value = {"/authorization_code", "/implicit"})
-    public Map<String, String> authorize(@RequestBody Map<String, Object> body) throws JOSEException {
+    public Map<String, Object> authorize(@RequestBody Map<String, Object> body) throws JOSEException {
         sanitizeMap(body);
         Map<String, String> parameters = new HashMap<>();
 
@@ -219,14 +219,27 @@ public class Oidc implements URLSupport {
             parameters.keySet().removeIf(toRemove::contains);
         }
 
+        String authorizationEndpoint = (String) readWellKnownConfiguration().get("authorization_endpoint");
+        if ("POST".equalsIgnoreCase((String) body.get("authorization_method"))) {
+            Map<String, String> post = new HashMap<>();
+            parameters.forEach((key, value) -> {
+                if (StringUtils.hasText(value)) {
+                    post.put(key, value);
+                }
+            });
+            Map<String, Object> result = new HashMap<>();
+            result.put("url", authorizationEndpoint);
+            result.put("post", post);
+            return result;
+        }
         UriComponentsBuilder builder = UriComponentsBuilder
-                .fromUriString((String) readWellKnownConfiguration().get("authorization_endpoint"));
+                .fromUriString(authorizationEndpoint);
         parameters.forEach((key, value) -> {
             if (StringUtils.hasText(value)) {
                 builder.queryParam(key, encode(value));
             }
         });
-        return mutableMap("url", builder.build().toUriString());
+        return new HashMap<>(mutableMap("url", builder.build().toUriString()));
     }
 
     private void addPromptValues(Map<String, Object> body, Map<String, String> parameters) {

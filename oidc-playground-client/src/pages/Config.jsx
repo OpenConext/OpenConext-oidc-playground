@@ -11,6 +11,7 @@ import {apiCall} from "../api/apiCall";
 const initialForm = {
     acr_values: [],
     auth_protocol: "OpenID",
+    authorization_method: "GET",
     claims: [],
     client_id: "",
     client_secret: "",
@@ -92,7 +93,24 @@ export const Config = observer(
                 .then(json => {
                     if (json.url) {
                         localStorage.setItem("authorization_url", json.url);
-                        window.location.replace(json.url);
+                        if (json.post) {
+                            localStorage.setItem("authorization_post", JSON.stringify(json.post));
+                            const form = document.createElement("form");
+                            form.method = "POST";
+                            form.action = json.url;
+                            form.style.display = "none";
+                            Object.entries(json.post).forEach(([name, value]) => {
+                                const input = document.createElement("input");
+                                input.type = "hidden";
+                                input.name = name;
+                                input.value = value;
+                                form.appendChild(input);
+                            });
+                            document.body.appendChild(form);
+                            form.submit();
+                        } else {
+                            window.location.replace(json.url);
+                        }
                     }
 
                     if (json.result) {
@@ -122,6 +140,7 @@ export const Config = observer(
             apiCall({apiUrl, accessToken,})
                 .then(res => {
                     localStorage.removeItem("authorization_url");
+                    localStorage.removeItem("authorization_post");
                     store.request = {
                         result: res.result,
                         request_url: null,

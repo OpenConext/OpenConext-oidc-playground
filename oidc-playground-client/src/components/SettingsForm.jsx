@@ -3,6 +3,7 @@ import store from "store";
 import {InfoLabel, ReactSelect} from "components";
 import {
     AcrValues,
+    AuthorizationMethod,
     Claims,
     CodeChallenge,
     ForceAuthentication,
@@ -23,6 +24,7 @@ export const SettingsForm = observer(props => {
   const {
     acr_values,
     auth_protocol,
+    authorization_method,
     claims,
     code_challenge_method,
     code_challenge,
@@ -62,6 +64,11 @@ export const SettingsForm = observer(props => {
         onChange={val => onChange("grant_type", val)}
         moderators={{auth_protocol, frontChannelTokenRequest}}
       />
+        {!deviceCodeFlow &&
+            <AuthorizationMethod
+                value={authorization_method}
+                onChange={val => onChange("authorization_method", val)}
+            />}
         {!deviceCodeFlow &&
       <div className="field-block">
 

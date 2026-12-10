@@ -78,6 +78,31 @@ public class OidcTest extends AbstractIntegrationTest {
     }
 
     @Test
+    public void authorizePost() {
+        Map<String, Object> body = new FluentMap()
+                .p("response_type", "code")
+                .p("scope", singletonList("openid"))
+                .p("nonce", "some_nonce")
+                .p("authorization_method", "POST");
+
+        Map<String, Object> result = doPost(body, "authorization_code")
+                .as(new TypeRef<Map<String, Object>>() {
+                });
+
+        assertTrue(((String) result.get("url")).endsWith("/authorize"));
+
+        Map<String, Object> expected = new FluentMap()
+                .p("scope", "openid")
+                .p("response_type", "code")
+                .p("response_mode", "query")
+                .p("redirect_uri", "http://localhost:3006/redirect")
+                .p("client_id", "playground_client")
+                .p("nonce", "some_nonce");
+
+        assertEquals(expected, result.get("post"));
+    }
+
+    @Test
     public void authorizeWithSignedJWT() throws ParseException {
         Map<String, Object> body = new FluentMap()
                 .p("authorization_endpoint", "http://localhost:8093/authorize")

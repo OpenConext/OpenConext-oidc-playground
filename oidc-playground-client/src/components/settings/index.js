@@ -1,4 +1,5 @@
 export {AcrValues} from "./AcrValues";
+export {AuthorizationMethod} from "./AuthorizationMethod";
 export {Claims} from "./Claims";
 export {CodeChallenge} from "./CodeChallenge";
 export {ForceAuthentication} from "./ForceAuthentication";

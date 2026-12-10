@@ -1,3 +1,4 @@
+import React from "react";
 import JSONPretty from "react-json-pretty";
 import {observer} from "mobx-react";
 import store from "store";
@@ -32,8 +33,11 @@ export const Request = observer(() => {
   const {processingTime} = store;
     const {deviceAuthentication} = store;
 
+  const authorizationPost = JSON.parse(localStorage.getItem("authorization_post") || "null");
   const queryParameters = {};
-  if (authorization_url) {
+  if (authorizationPost) {
+    Object.keys(authorizationPost).forEach(key => queryParameters[key] = authorizationPost[key]);
+  } else if (authorization_url) {
     const query = authorization_url.substring(authorization_url.indexOf("?") + 1);
     const urlSearchParams = new URLSearchParams(query);
     Array.from(urlSearchParams.keys()).forEach(key => queryParameters[key] = urlSearchParams.get(key));
@@ -82,8 +86,26 @@ export const Request = observer(() => {
       )}
       {authorization_url && (
         <div className="fieldset">
-          <label>Query parameters</label>
-          <JSONPretty data={sortObject(queryParameters)}/>
+          {authorizationPost ? (
+            <>
+              <label>Form body</label>
+              <pre className="__json-pretty__">
+                {Object.entries(sortObject(queryParameters)).map(([key, value], i, all) => (
+                  <React.Fragment key={key}>
+                    <span className="__json-key__">{encodeURIComponent(key)}</span>
+                    {"="}
+                    <span className="__json-value__">{encodeURIComponent(value)}</span>
+                    {i < all.length - 1 ? "&\n" : ""}
+                  </React.Fragment>
+                ))}
+              </pre>
+            </>
+          ) : (
+            <>
+              <label>Query parameters</label>
+              <JSONPretty data={sortObject(queryParameters)}/>
+            </>
+          )}
         </div>
       )}
       {(authorization_url && queryParameters.request) && (
