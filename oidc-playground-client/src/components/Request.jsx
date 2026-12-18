@@ -10,6 +10,7 @@ import {
     deviceAuthorizationT,
     discoveryT,
     introspectT,
+    proxiedIntrospectionT,
     signedJWTRequestParameterT,
     tokenRequestFrontChannelT,
     tokenRequestT,
@@ -61,6 +62,14 @@ export const Request = observer(() => {
                   requestLabel: "Device Authorization Request",
                   toolTip: deviceAuthorizationT()
                 } :
+          (request_url && request_url.endsWith("foreign_token")) ? {
+                requestLabel: "Mock AS - minted foreign access token",
+                toolTip: proxiedIntrospectionT()
+              } :
+          (request_url && request_url.includes("/mock-as")) ? {
+                requestLabel: "Mock AS",
+                toolTip: proxiedIntrospectionT()
+              } :
           (request_url && frontChannelTokenRequest) ? {
             requestLabel: "Token Request - front channel request",
             toolTip: tokenRequestFrontChannelT()
@@ -145,6 +154,14 @@ export const Request = observer(() => {
           <JSONPretty data={
             ((request_url && request_url.endsWith("openid-configuration")) || store.apiCall) ? result : sortObject(result)
           }/>
+        </div>
+      )}
+
+      {(request_url && request_url.endsWith("foreign_token") && result && result.foreign_access_token) && (
+        <div className="fieldset">
+          <DecodeToken key={result.foreign_access_token}
+                       token={result.foreign_access_token}
+                       name="Decoded foreign access token" toolTip={proxiedIntrospectionT()}/>
         </div>
       )}
 

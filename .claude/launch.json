@@ -4,8 +4,44 @@
     {
       "name": "oidc-client-vite",
       "runtimeExecutable": "yarn",
-      "runtimeArgs": ["--cwd", "oidc-playground-client", "dev"],
+      "runtimeArgs": [
+        "--cwd",
+        "oidc-playground-client",
+        "dev"
+      ],
       "port": 3006
+    },
+    {
+      "name": "oidc-playground-server",
+      "runtimeExecutable": "mvn",
+      "runtimeArgs": [
+        "-f",
+        "oidc-playground-server/pom.xml",
+        "spring-boot:run"
+      ],
+      "port": 8079
+    },
+    {
+      "name": "oidc-playground-server-local-oidcng",
+      "runtimeExecutable": "mvn",
+      "runtimeArgs": [
+        "-f",
+        "oidc-playground-server/pom.xml",
+        "spring-boot:run",
+        "-Dspring-boot.run.arguments=--oidc.discovery_endpoint=http://localhost:8080/oidc/.well-known/openid-configuration"
+      ],
+      "port": 8079
+    },
+    {
+      "name": "oidcng-proxied-introspection",
+      "runtimeExecutable": "mvn",
+      "runtimeArgs": [
+        "-f",
+        "../oidcng/oidc/pom.xml",
+        "spring-boot:run",
+        "-Dspring-boot.run.arguments=--spring.profiles.active=dev --features.proxied-token-introspection=true --proxied-token-introspection.trusted-authorization-servers[0].issuer=http://localhost:8079/oidc/api/mock-as --proxied-token-introspection.trusted-authorization-servers[0].jwks-uri=http://localhost:8079/oidc/api/mock-as/jwks --proxied-token-introspection.trusted-authorization-servers[0].introspection-uri=http://localhost:8079/oidc/api/mock-as/introspect --proxied-token-introspection.trusted-authorization-servers[0].client-id=oidcng --proxied-token-introspection.trusted-authorization-servers[0].secret=secret"
+      ],
+      "port": 8080
     }
   ]
 }

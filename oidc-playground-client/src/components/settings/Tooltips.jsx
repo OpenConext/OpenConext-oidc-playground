@@ -385,6 +385,17 @@ export const introspectT = () => (
   information such as which scopes are associated with the token.</span>
 );
 
+export const proxiedIntrospectionT = () => (
+  <span>With proxied token introspection (AARC-G052) the OpenConext OIDC server forwards the introspection of an<br/>
+  access token that is issued by another, trusted Authorization Server (AS) to that AS.<br/><br/>
+  The playground acts as such a mock AS: it mints the foreign access tokens and serves the JWKS and the<br/>
+  introspection endpoint. Add the <code>oidcng config</code> of the mock AS to the<br/>
+  <code>proxied-token-introspection</code> settings of the OIDC server.<br/><br/>
+  Every scenario either builds a token that the OIDC server must reject without calling the AS, or<br/>
+  determines how the mock AS responds. Use <code>Mock AS calls</code> to see if the AS was called.<br/><br/>
+  A token of a real AS can be pasted as a custom access token.</span>
+);
+
 export const accessTokenT = () => (
   <span>The Access Token is a credential that can be used by a Relying Party to access an API. The OpenConext<br/>
   OIDC Server Access Tokens are JSON Web Tokens (JWT) with the user claims encrypted for caching purposes.</span>

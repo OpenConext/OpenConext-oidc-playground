@@ -20,6 +20,11 @@ oidc:
   redirect_uri_form_post: "https://oidc-playground.dev.openconext.local/oidc/api/redirect"
   client_redirect_uri: "https://connect.dev.openconext.local/redirect"
 
+mock_as:
+  issuer: "https://oidc-playground.dev.openconext.local/oidc/api/mock-as"
+  client_id: "oidcng"
+  secret: "secretsecret"
+
 gui:
   disclaimer:
     background-color: red

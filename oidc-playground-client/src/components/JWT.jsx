@@ -4,7 +4,7 @@ import {observer} from "mobx-react";
 import store from "store";
 import {decodeJWT} from "api";
 import {InfoLabel} from "./InfoLabel";
-import {accessTokenT, idTokenT, refreshTokenT} from "./settings/Tooltips";
+import {accessTokenT, idTokenT, proxiedIntrospectionT, refreshTokenT} from "./settings/Tooltips";
 import "./JWT.scss";
 
 export class DecodeToken extends React.Component {
@@ -32,8 +32,9 @@ export const JWT = observer(() => {
   const normalFlowData = store.normalFlowAccessToken || store.normalFlowIdToken;
   const hybridFlowData = store.hybridFlowIdToken || store.hybridFlowAccessToken;
   const clientCredentialsFlow = store.clientCredentialsAccessToken;
+  const foreignAccessToken = store.foreignAccessToken;
 
-  if (!normalFlowData && !hybridFlowData && !clientCredentialsFlow) {
+  if (!normalFlowData && !hybridFlowData && !clientCredentialsFlow && !foreignAccessToken) {
     return (
       <div className="block no-data">
         <label>No results yet.</label>
@@ -66,6 +67,12 @@ export const JWT = observer(() => {
       <DecodeToken token={store.clientCredentialsAccessToken}
                    name="Client Credentials Access token"
                    toolTip={accessTokenT()}/>}
+
+      {store.foreignAccessToken &&
+      <DecodeToken key={store.foreignAccessToken}
+                   token={store.foreignAccessToken}
+                   name="Foreign Access token (mock AS)"
+                   toolTip={proxiedIntrospectionT()}/>}
 
     </div>
   );

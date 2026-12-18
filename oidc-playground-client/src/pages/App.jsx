@@ -1,7 +1,7 @@
 import React from "react";
 import {when} from "mobx";
 import {observer} from "mobx-react";
-import {Config, Display, RetrieveContent} from "pages";
+import {Config, Display} from "pages";
 import {Flash} from "components";
 import {discovery, getTokens} from "api";
 import store from "store";
@@ -97,7 +97,6 @@ const App = observer(
 
                             <div className="screen-left">
                                 <Config/>
-                                <RetrieveContent/>
                             </div>
                             <Display/>
                         </div>}

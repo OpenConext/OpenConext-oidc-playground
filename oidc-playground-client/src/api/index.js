@@ -80,6 +80,23 @@ export function generateCodeChallenge(codeChallengeMethod) {
   );
 }
 
+//Mock of a trusted Authorization Server for proxied token introspection
+export function postForeignToken(scenario) {
+  return postPutJson(`/oidc/api/foreign_token`, { scenario }, "POST");
+}
+
+export function getMockAsScenarios() {
+  return fetchJson("/oidc/api/mock-as/scenarios");
+}
+
+export function getMockAsConfig() {
+  return fetchJson("/oidc/api/mock-as/config");
+}
+
+export function getMockAsCalls() {
+  return fetchJson("/oidc/api/mock-as/calls");
+}
+
 export function reportError(error) {
   return postPutJson("/oidc/api/error", error, "POST");
 }

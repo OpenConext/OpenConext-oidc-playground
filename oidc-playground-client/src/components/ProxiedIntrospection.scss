@@ -1,0 +1,28 @@
+.block.proxied-introspection {
+  padding-bottom: 10px;
+
+  fieldset {
+    margin-bottom: 15px;
+  }
+
+  p.scenario-info {
+    margin: 8px 0 0 0;
+    font-size: 14px;
+
+    &.minted {
+      margin: 0 0 15px 0;
+    }
+  }
+
+  textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px;
+    font-family: "RobotoMono", monospace;
+    font-size: 13px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    resize: vertical;
+    word-break: break-all;
+  }
+}

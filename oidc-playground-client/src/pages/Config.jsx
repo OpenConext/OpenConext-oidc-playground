@@ -6,6 +6,8 @@ import {getRedirectParams} from "utils/Url";
 import {formPost, generateCodeChallenge} from "api";
 import {isEmpty} from "utils/Utils";
 import {API} from "../components/API";
+import {ProxiedIntrospection} from "../components/ProxiedIntrospection";
+import {RetrieveContent} from "./RetrieveContent";
 import {apiCall} from "../api/apiCall";
 
 const initialForm = {
@@ -37,7 +39,7 @@ const initialForm = {
 export const Config = observer(
     class Config extends React.Component {
         state = {
-            tabs: ["Settings", "Authorization", "API"],
+            tabs: ["Settings", "Proxy", "Authorization", "API"],
             activeTab: "Settings",
             form: initialForm
         };
@@ -255,6 +257,8 @@ export const Config = observer(
                             form={this.state.form}
                             onSubmit={this.handleSubmit}
                         />
+                    ) : this.state.activeTab === "Proxy" ? (
+                        <ProxiedIntrospection form={this.state.form}/>
                     ) : this.state.activeTab === "Authorization" ? (
                         <Authorization
                             onChange={(attr, value) => this.setValue(attr, value)}
@@ -266,6 +270,7 @@ export const Config = observer(
                             onApiSubmit={this.handleApiSubmit}
                         />
                     )}
+                    {this.state.activeTab !== "Proxy" && <RetrieveContent/>}
                 </div>
             );
         }

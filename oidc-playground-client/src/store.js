@@ -15,6 +15,7 @@ class Store {
   hybridFlowIdToken = undefined;
   hybridFlowAccessToken = undefined;
   clientCredentialsAccessToken = undefined;
+  foreignAccessToken = undefined;
   refreshToken = undefined;
   configLoaded = false;
   activeTab = "JWT";
