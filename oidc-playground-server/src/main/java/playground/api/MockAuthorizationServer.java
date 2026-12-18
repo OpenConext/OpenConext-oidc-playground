@@ -20,6 +20,7 @@ import com.nimbusds.jose.jwk.gen.ECKeyGenerator;
 import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import lombok.SneakyThrows;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -44,6 +45,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.Date;
 import java.util.Deque;
 import java.util.LinkedHashMap;
@@ -83,12 +85,13 @@ public class MockAuthorizationServer {
     private final RSAKey unknownRsaKey;
     private final byte[] hmacSecret;
 
-    private final Map<String, Scenario> scenarios = new LinkedHashMap<>(16, 0.75f, false) {
+    //Bounded in insertion order, every get and put is atomic
+    private final Map<String, Scenario> scenarios = Collections.synchronizedMap(new LinkedHashMap<>() {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, Scenario> eldest) {
             return size() > MAX_TOKENS;
         }
-    };
+    });
 
     private final Deque<Map<String, Object>> calls = new ArrayDeque<>();
 
@@ -100,11 +103,11 @@ public class MockAuthorizationServer {
         this.secret = secret;
         //Random key ID's, oidcng caches the keys by kid and only refreshes the JWKS for an unknown kid
         this.rsaKey = new RSAKeyGenerator(2048).keyID(UUID.randomUUID().toString()).keyUse(KeyUse.SIGNATURE)
-                .algorithm(JWSAlgorithm.RS256).generate();
+            .algorithm(JWSAlgorithm.RS256).generate();
         this.ecKey = new ECKeyGenerator(Curve.P_256).keyID(UUID.randomUUID().toString()).keyUse(KeyUse.SIGNATURE)
-                .algorithm(JWSAlgorithm.ES256).generate();
+            .algorithm(JWSAlgorithm.ES256).generate();
         this.unknownRsaKey = new RSAKeyGenerator(2048).keyID(UUID.randomUUID().toString()).keyUse(KeyUse.SIGNATURE)
-                .algorithm(JWSAlgorithm.RS256).generate();
+            .algorithm(JWSAlgorithm.RS256).generate();
         this.hmacSecret = new byte[32];
         new SecureRandom().nextBytes(this.hmacSecret);
     }
@@ -121,19 +124,22 @@ public class MockAuthorizationServer {
         config.put("jwks-uri", jwksUri());
         config.put("introspection-uri", introspectionUri());
         config.put("client-id", clientId);
-        config.put("secret", secret);
+        //The secret is never exposed, it is the mock_as.secret of the playground configuration
         String yaml = String.join("\n",
-                "features:",
-                "  proxied-token-introspection: true",
-                "proxied-token-introspection:",
-                "  trusted-authorization-servers:",
-                "    - issuer: " + issuer,
-                "      jwks-uri: " + jwksUri(),
-                "      introspection-uri: " + introspectionUri(),
-                "      client-id: " + clientId,
-                "      secret: " + secret);
-        config.put("oidcng-application-yml", yaml);
-        return wrap(config, issuer + "/config");
+            "features:",
+            "  proxied-token-introspection: true",
+            "proxied-token-introspection:",
+            "  trusted-authorization-servers:",
+            "    - issuer: " + issuer,
+            "      jwks-uri: " + jwksUri(),
+            "      introspection-uri: " + introspectionUri(),
+            "      client-id: " + clientId,
+            "      # The value of mock_as.secret in the application.yml of the playground",
+            "      secret: ");
+        Map<String, Object> wrapped = wrap(config, issuer + "/config");
+        //Not part of the JSON result, the GUI shows it as text
+        wrapped.put("oidcng_application_yml", yaml);
+        return wrapped;
     }
 
     @GetMapping(value = "/mock-as/scenarios", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -155,9 +161,7 @@ public class MockAuthorizationServer {
         Scenario scenario = Scenario.parse((String) body.get("scenario"));
         String jti = UUID.randomUUID().toString();
         String accessToken = mint(scenario, jti).serialize();
-        synchronized (scenarios) {
-            scenarios.put(jti, scenario);
-        }
+        scenarios.put(jti, scenario);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("foreign_access_token", accessToken);
         result.put("scenario", scenario.getValue());
@@ -179,9 +183,9 @@ public class MockAuthorizationServer {
         if (!authenticated) {
             LOG.warn("Mock AS introspect called with invalid client credentials");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .header(HttpHeaders.WWW_AUTHENTICATE, "Basic realm=\"mock-as\"")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of("error", "invalid_client"));
+                .header(HttpHeaders.WWW_AUTHENTICATE, "Basic realm=\"mock-as\"")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("error", "invalid_client"));
         }
         if (scenario == null) {
             LOG.info("Mock AS introspect for unknown token, returning active false");
@@ -194,18 +198,18 @@ public class MockAuthorizationServer {
             case NO_ISS -> json(claims(signedJWT, null, "Bearer"));
             case REFRESH_TOKEN_TYPE -> json(claims(signedJWT, issuer, "refresh_token"));
             case SERVER_ERROR -> ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of("error", "server_error"));
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("error", "server_error"));
             case NOT_JSON -> ResponseEntity.ok()
-                    .contentType(MediaType.TEXT_HTML)
-                    .body("<html><body>Not JSON</body></html>");
+                .contentType(MediaType.TEXT_HTML)
+                .body("<html><body>Not JSON</body></html>");
             case SLOW -> {
                 Thread.sleep(SLOW_MILLIS);
                 yield json(claims(signedJWT, issuer, "Bearer"));
             }
             case REDIRECT -> ResponseEntity.status(HttpStatus.FOUND)
-                    .header(HttpHeaders.LOCATION, introspectionUri())
-                    .build();
+                .header(HttpHeaders.LOCATION, introspectionUri())
+                .build();
             default -> json(claims(signedJWT, issuer, "Bearer"));
         };
     }
@@ -214,15 +218,15 @@ public class MockAuthorizationServer {
         Instant now = Instant.now();
         Instant expiration = scenario == Scenario.EXPIRED ? now.minus(1, ChronoUnit.HOURS) : now.plus(1, ChronoUnit.HOURS);
         JWTClaimsSet claimsSet = new JWTClaimsSet.Builder()
-                .issuer(scenario == Scenario.UNTRUSTED_ISSUER ? UNTRUSTED_ISSUER : issuer)
-                .subject("urn:mock-as:person:jdoe")
-                .audience("https://rs.example.org")
-                .issueTime(Date.from(now.minus(scenario == Scenario.EXPIRED ? 2 : 0, ChronoUnit.HOURS)))
-                .expirationTime(Date.from(expiration))
-                .jwtID(jti)
-                .claim("client_id", "mock-rp")
-                .claim("scope", "openid profile eduperson_entitlement")
-                .build();
+            .issuer(scenario == Scenario.UNTRUSTED_ISSUER ? UNTRUSTED_ISSUER : issuer)
+            .subject("urn:mock-as:person:jdoe")
+            .audience("https://rs.example.org")
+            .issueTime(Date.from(now.minus(scenario == Scenario.EXPIRED ? 2 : 0, ChronoUnit.HOURS)))
+            .expirationTime(Date.from(expiration))
+            .jwtID(jti)
+            .claim("client_id", "mock-rp")
+            .claim("scope", "openid profile eduperson_entitlement")
+            .build();
 
         JWSAlgorithm algorithm = switch (scenario) {
             case ES256 -> JWSAlgorithm.ES256;
@@ -253,24 +257,21 @@ public class MockAuthorizationServer {
         return signedJWT;
     }
 
+    @SneakyThrows
     private Map<String, Object> claims(SignedJWT signedJWT, String responseIssuer, String tokenType) {
         Map<String, Object> claims = new LinkedHashMap<>();
         claims.put("active", true);
-        try {
-            JWTClaimsSet claimsSet = signedJWT.getJWTClaimsSet();
-            if (responseIssuer != null) {
-                claims.put("iss", responseIssuer);
-            }
-            claims.put("sub", claimsSet.getSubject());
-            claims.put("aud", claimsSet.getAudience());
-            claims.put("client_id", claimsSet.getClaim("client_id"));
-            claims.put("scope", claimsSet.getClaim("scope"));
-            claims.put("exp", claimsSet.getExpirationTime().getTime() / 1000);
-            claims.put("iat", claimsSet.getIssueTime().getTime() / 1000);
-            claims.put("jti", claimsSet.getJWTID());
-        } catch (ParseException e) {
-            throw new IllegalArgumentException(e);
+        JWTClaimsSet claimsSet = signedJWT.getJWTClaimsSet();
+        if (responseIssuer != null) {
+            claims.put("iss", responseIssuer);
         }
+        claims.put("sub", claimsSet.getSubject());
+        claims.put("aud", claimsSet.getAudience());
+        claims.put("client_id", claimsSet.getClaim("client_id"));
+        claims.put("scope", claimsSet.getClaim("scope"));
+        claims.put("exp", claimsSet.getExpirationTime().getTime() / 1000);
+        claims.put("iat", claimsSet.getIssueTime().getTime() / 1000);
+        claims.put("jti", claimsSet.getJWTID());
         claims.put("token_type", tokenType);
         claims.put("username", "jdoe");
         claims.put("eduperson_entitlement", List.of("urn:mace:example.org:mock-as:entitlement"));
@@ -329,16 +330,13 @@ public class MockAuthorizationServer {
         if (jti == null) {
             return null;
         }
-        Scenario scenario;
-        synchronized (scenarios) {
-            scenario = scenarios.get(jti);
-        }
+        Scenario scenario = scenarios.get(jti);
         if (scenario == null) {
             return null;
         }
         try {
             JWSVerifier verifier = JWSAlgorithm.ES256.equals(signedJWT.getHeader().getAlgorithm()) ?
-                    new ECDSAVerifier(ecKey) : new RSASSAVerifier(rsaKey);
+                new ECDSAVerifier(ecKey) : new RSASSAVerifier(rsaKey);
             return signedJWT.verify(verifier) ? scenario : null;
         } catch (JOSEException e) {
             return null;

@@ -45,13 +45,20 @@ public class MockAuthorizationServerTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     public void config() {
-        Map<String, Object> result = result(given().get("oidc/api/mock-as/config"));
+        Map<String, Object> config = given().get("oidc/api/mock-as/config").as(mapTypeRef);
+        Map<String, Object> result = (Map<String, Object>) config.get("result");
         assertEquals(ISSUER, result.get("issuer"));
         assertEquals(ISSUER + "/jwks", result.get("jwks-uri"));
         assertEquals(ISSUER + "/introspect", result.get("introspection-uri"));
         assertEquals("oidcng", result.get("client-id"));
-        assertTrue(((String) result.get("oidcng-application-yml")).contains("proxied-token-introspection: true"));
+        assertFalse(result.containsKey("secret"));
+        String yaml = (String) config.get("oidcng_application_yml");
+        assertTrue(yaml.contains("proxied-token-introspection: true"));
+        assertTrue(yaml.contains("      client-id: oidcng\n"));
+        //The secret of the mock AS is never exposed
+        assertFalse(yaml.contains("secret: secret"));
     }
 
     @Test

@@ -30,7 +30,7 @@ export const Request = observer(() => {
       </div>
     );
   }
-  const {request_url, request_headers, request_body, result} = store.request || {};
+  const {request_url, request_headers, request_body, result, oidcng_application_yml} = store.request || {};
   const {processingTime} = store;
     const {deviceAuthentication} = store;
 
@@ -154,6 +154,14 @@ export const Request = observer(() => {
           <JSONPretty data={
             ((request_url && request_url.endsWith("openid-configuration")) || store.apiCall) ? result : sortObject(result)
           }/>
+        </div>
+      )}
+
+      {oidcng_application_yml && (
+        <div className="fieldset">
+          <InfoLabel label="oidcng application.yml" toolTip={proxiedIntrospectionT()}
+                     copyToClipBoardText={oidcng_application_yml}/>
+          <pre className="__json-pretty__">{oidcng_application_yml}</pre>
         </div>
       )}
 
