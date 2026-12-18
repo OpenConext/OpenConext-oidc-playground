@@ -39,7 +39,7 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
@@ -98,7 +98,7 @@ public class Oidc implements URLSupport {
 
     private final Resource discoveryEndpoint;
 
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
 
     private final String rsaKeyId = "play_key_id";
 
@@ -134,12 +134,13 @@ public class Oidc implements URLSupport {
         this.discoveryEndpoint = discoveryEndpoint;
         this.rsaKey = generateRsaKey();
         this.acr = acr;
-        this.restTemplate = new RestTemplate();
         HttpClient httpClient = HttpClientBuilder.create()
                 .disableAutomaticRetries()
                 .setConnectionReuseStrategy(NoConnectionReuseStrategy.INSTANCE)
                 .build();
-        this.restTemplate.setRequestFactory(new HttpComponentsClientHttpRequestFactory(httpClient));
+        this.restClient = RestClient.builder()
+                .requestFactory(new HttpComponentsClientHttpRequestFactory(httpClient))
+                .build();
     }
 
     private Map<String, Object> readWellKnownConfiguration() {
@@ -486,7 +487,12 @@ public class Oidc implements URLSupport {
         Map<String, Object> result = new HashMap();
         Map<String, Object> body;
         try {
-            body = restTemplate.exchange(requestEntity, mapResponseType).getBody();
+            body = restClient.method(requestEntity.getMethod())
+                    .uri(requestEntity.getUrl())
+                    .headers(headers -> headers.addAll(requestEntity.getHeaders()))
+                    .body(form)
+                    .retrieve()
+                    .body(mapResponseType);
         } catch (HttpClientErrorException e) {
             String responseBodyAsString = e.getResponseBodyAsString();
             body = objectMapper.readValue(responseBodyAsString, Map.class);
